@@ -3,3 +3,4 @@ __pycache__/
 *.py[cod]
 *.db
 alembic/versions/__pycache__/
+~$*.docx
