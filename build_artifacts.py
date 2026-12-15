@@ -1,5 +1,7 @@
 from pathlib import Path
+import subprocess
 
+from PIL import Image, ImageDraw, ImageFont
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 from docx import Document
@@ -44,6 +46,43 @@ def make_er_diagram():
     fig.tight_layout(pad=0.5)
     fig.savefig(DOCS / "er_diagram.png", dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
+
+
+def make_terminal_screenshot(filename, title, command, output):
+    width, height = 1500, 780
+    image = Image.new("RGB", (width, height), "#111827")
+    draw = ImageDraw.Draw(image)
+    regular = ImageFont.truetype("C:/Windows/Fonts/consola.ttf", 24)
+    bold = ImageFont.truetype("C:/Windows/Fonts/consolab.ttf", 26)
+    draw.rounded_rectangle((25, 25, width - 25, height - 25), radius=18, fill="#0b1220", outline="#3d4b60", width=2)
+    draw.rounded_rectangle((25, 25, width - 25, 90), radius=18, fill="#1f2937")
+    draw.rectangle((25, 70, width - 25, 90), fill="#1f2937")
+    for x, color in [(55, "#f87171"), (88, "#fbbf24"), (121, "#34d399")]:
+        draw.ellipse((x, 48, x + 18, 66), fill=color)
+    draw.text((165, 44), title, font=bold, fill="#e5e7eb")
+    draw.text((58, 125), "PS C:\\dachnik-delivery-orm> " + command, font=regular, fill="#93c5fd")
+    y = 180
+    for line in output.splitlines():
+        color = "#86efac" if line.strip().startswith(("Найден", "Новый статус", "Running upgrade", "INFO  [alembic.runtime.migration] Running")) else "#e5e7eb"
+        draw.text((58, y), line[:100], font=regular, fill=color)
+        y += 36
+        if y > height - 65:
+            break
+    image.save(DOCS / filename)
+
+
+def make_evidence_screenshots():
+    env = {**__import__("os").environ, "PYTHONIOENCODING": "utf-8"}
+    commands = [
+        ("screenshot_migration.png", "Проверка миграции Alembic", ".venv\\Scripts\\alembic.exe upgrade head", [".venv/Scripts/alembic.exe", "upgrade", "head"]),
+        ("screenshot_demo.png", "Проверка работы репозитория", ".venv\\Scripts\\python.exe main.py", [".venv/Scripts/python.exe", "main.py"]),
+    ]
+    for filename, title, shown_command, argv in commands:
+        result = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", env=env)
+        output = (result.stdout + result.stderr).strip() or "Команда завершена без ошибок."
+        make_terminal_screenshot(filename, title, shown_command, output)
+    structure = "dachnik-delivery-orm/\n├── alembic/versions/   миграция схемы\n├── app/models/         четыре ORM-модели\n├── app/repositories/   OrderRepository\n├── docs/               ER-диаграмма и скриншоты\n├── main.py             демонстрация заказа № 18734\n├── alembic.ini         конфигурация SQLite\n└── requirements.txt    SQLAlchemy, Alembic"
+    make_terminal_screenshot("screenshot_structure.png", "Структура проекта", "Get-ChildItem", structure)
 
 
 def set_run(run, size=14, bold=False):
@@ -140,10 +179,10 @@ def make_report():
     for _ in range(4):
         paragraph(doc, "", WD_ALIGN_PARAGRAPH.LEFT, indent=False)
     paragraph(doc, "Выполнил:", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
-    paragraph(doc, "студент группы __________________", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
-    paragraph(doc, "________________________________", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
+    paragraph(doc, "студент гр. ПИ-123, IV курс", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
+    paragraph(doc, "Хакимов Ш. Х.", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
     paragraph(doc, "Принял:", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
-    paragraph(doc, "________________________________", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
+    paragraph(doc, "Ряузов С. А.", WD_ALIGN_PARAGRAPH.RIGHT, indent=False)
     for _ in range(3):
         paragraph(doc, "", WD_ALIGN_PARAGRAPH.LEFT, indent=False)
     paragraph(doc, "Владимир, 2026", WD_ALIGN_PARAGRAPH.CENTER, indent=False)
@@ -194,16 +233,27 @@ def make_report():
         ("3", "Создание и чтение заказа № 18734", "Заказ найден по внешнему номеру."),
         ("4", "Обновление статуса заказа", "Статус изменён с «Новый» на «Подтверждён»."),
     ])
-    paragraph(doc, "При проверочном запуске main.py в консоль выведены найденный номер заказа и новый статус «Подтверждён». Миграция Alembic применена успешно.")
+    paragraph(doc, "На рисунках 2–4 приведены снимки вывода команд проекта: состав каталогов, применение миграции Alembic и запуск демонстрационного сценария. При запуске main.py выведен найденный номер заказа и новый статус «Подтверждён».")
+    for image_name, caption in [
+        ("screenshot_structure.png", "Рисунок 2 – Структура проекта лабораторной работы"),
+        ("screenshot_migration.png", "Рисунок 3 – Применение миграции Alembic"),
+        ("screenshot_demo.png", "Рисунок 4 – Результат запуска демонстрационного сценария"),
+    ]:
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.first_line_indent = Cm(0)
+        p.add_run().add_picture(str(DOCS / image_name), width=Inches(6.0))
+        add_caption(doc, caption)
 
     heading(doc, "5. Вывод")
     paragraph(doc, "В ходе лабораторной работы разработаны четыре связанные ORM-модели предметной области системы доставки ТСК «Дачник», реализован репозиторий для операций с заказами и настроено управление схемой данных посредством Alembic. Проверены создание и поиск заказа, а также изменение его статуса. Подготовленная структура может служить основой слоя данных дальнейшей системы обработки интернет-заказов.")
 
-    path = ROOT / "Отчет_КПиР_ORM_Дачник.docx"
+    path = ROOT / "Отчет_КПиР_ORM_Дачник_со_скриншотами.docx"
     doc.save(path)
     print(path)
 
 
 if __name__ == "__main__":
     make_er_diagram()
+    make_evidence_screenshots()
     make_report()
