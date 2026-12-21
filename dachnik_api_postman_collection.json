@@ -1,0 +1,84 @@
+{
+  "info": {
+    "name": "Dachnik Delivery API (ЛР №5)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Health Check (GET /)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/"
+      }
+    },
+    {
+      "name": "2. Список клиентов (GET /customers/)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/customers/"
+      }
+    },
+    {
+      "name": "3. Список зон доставки (GET /zones/)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/zones/"
+      }
+    },
+    {
+      "name": "4. Создать заказ (POST /orders/)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"external_number\": \"19001\",\n  \"customer_id\": 1,\n  \"total_amount\": 48500,\n  \"total_weight_kg\": 1820,\n  \"max_length_m\": 6.0,\n  \"has_cut_items\": true,\n  \"is_paid\": true,\n  \"status\": \"Новый\"\n}"
+        },
+        "url": "http://127.0.0.1:8000/orders/"
+      }
+    },
+    {
+      "name": "5. Список заказов (GET /orders/)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/orders/"
+      }
+    },
+    {
+      "name": "6. Расчёт стоимости доставки (GET /orders/2/calculate-delivery)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/orders/2/calculate-delivery?zone_id=1&floor=4&has_freight_lift=false&loaders_count=2"
+      }
+    },
+    {
+      "name": "7. Нетиповые заказы (GET /orders/non-standard)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8000/orders/non-standard"
+      }
+    },
+    {
+      "name": "8. Сменить статус заказа (PATCH /orders/1/status)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Подтверждён\"\n}"
+        },
+        "url": "http://127.0.0.1:8000/orders/1/status"
+      }
+    }
+  ]
+}

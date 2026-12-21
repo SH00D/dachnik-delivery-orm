@@ -339,6 +339,9 @@ def build_report() -> None:
     add_figure(doc, DOCS / "screenshot_lr5_postman_post_order.png", "Рисунок 3 – Запрос POST /orders/ (создание нового заказа)")
     add_figure(doc, DOCS / "screenshot_lr5_postman_calc_delivery.png", "Рисунок 4 – Запрос GET /orders/{id}/calculate-delivery (расчёт стоимости доставки)")
     add_figure(doc, DOCS / "screenshot_lr5_postman_non_standard.png", "Рисунок 5 – Запрос GET /orders/non-standard (выборка нетиповых заказов)")
+    swagger_resp = DOCS / "screenshot_lr5_swagger_response.png"
+    if swagger_resp.exists():
+        add_figure(doc, swagger_resp, "Рисунок 6 – Ответ 200 OK на GET /orders/?with_relations=true в живом Swagger UI (Chrome)")
 
     # Section 5
     heading(doc, "5. Вывод")
